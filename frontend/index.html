@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fuel Route Optimizer</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f7f8;
+        --surface: #ffffff;
+        --surface-2: #eef3f4;
+        --border: #d7e0e2;
+        --text: #172124;
+        --muted: #617073;
+        --accent: #0f766e;
+        --accent-dark: #0b5f58;
+        --accent-soft: #d9f2ee;
+        --danger: #b42318;
+        --danger-soft: #fde7e3;
+        --warn: #8a5a00;
+        --warn-soft: #fff4d8;
+        --ok: #17693d;
+        --ok-soft: #def5e8;
+        --shadow: 0 20px 45px rgba(23, 33, 36, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        letter-spacing: 0;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      .app {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+      }
+
+      .sidebar {
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 10px 20px rgba(15, 118, 110, 0.22);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        line-height: 1.2;
+      }
+
+      .subtitle {
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .status {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 14px;
+        background: var(--surface-2);
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .status-title {
+        font-size: 0.84rem;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .pill {
+        min-width: 78px;
+        border-radius: 999px;
+        padding: 5px 10px;
+        text-align: center;
+        font-size: 0.82rem;
+        font-weight: 700;
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+
+      .pill.ok {
+        background: var(--ok-soft);
+        color: var(--ok);
+      }
+
+      .pill.error {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+
+      .status-grid {
+        margin-top: 12px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .stat {
+        border-radius: 8px;
+        background: #fff;
+        padding: 10px;
+      }
+
+      .stat span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+
+      .stat strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 1rem;
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        display: grid;
+        gap: 12px;
+      }
+
+      legend {
+        margin-bottom: 10px;
+        font-weight: 800;
+        font-size: 0.94rem;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      input {
+        width: 100%;
+        min-height: 42px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 11px;
+        background: #fff;
+        color: var(--text);
+      }
+
+      input:focus {
+        border-color: var(--accent);
+        outline: 3px solid rgba(15, 118, 110, 0.16);
+      }
+
+      .button-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      button {
+        min-height: 44px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-weight: 800;
+      }
+
+      .primary {
+        flex: 1;
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .primary:hover {
+        background: var(--accent-dark);
+      }
+
+      .secondary {
+        background: #fff;
+        border-color: var(--border);
+        color: var(--text);
+      }
+
+      button:disabled {
+        cursor: progress;
+        opacity: 0.7;
+      }
+
+      main {
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+
+      .route-visual {
+        min-height: 180px;
+        border-radius: 8px;
+        background:
+          linear-gradient(90deg, rgba(15, 118, 110, 0.12), rgba(49, 95, 115, 0.12)),
+          var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        padding: 26px;
+      }
+
+      .route-line {
+        position: relative;
+        height: 72px;
+        margin: 24px 8px 0;
+      }
+
+      .route-line::before {
+        content: "";
+        position: absolute;
+        top: 34px;
+        left: 0;
+        right: 0;
+        height: 6px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent), #315f73);
+      }
+
+      .pin {
+        position: absolute;
+        top: 16px;
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        transform: translateX(-50%);
+        background: var(--surface);
+        border: 3px solid var(--accent);
+        font-weight: 900;
+        box-shadow: 0 8px 18px rgba(23, 33, 36, 0.16);
+      }
+
+      .pin.start {
+        left: 0;
+      }
+
+      .pin.end {
+        left: 100%;
+        border-color: #315f73;
+      }
+
+      .pin.stop {
+        border-color: #d97706;
+        color: #8a4b00;
+      }
+
+      .pin-label {
+        position: absolute;
+        top: 62px;
+        transform: translateX(-50%);
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .metric,
+      .panel {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+
+      .metric {
+        padding: 18px;
+      }
+
+      .metric span {
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      .metric strong {
+        display: block;
+        margin-top: 7px;
+        font-size: 1.5rem;
+      }
+
+      .panel {
+        overflow: hidden;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .empty,
+      .error-box {
+        padding: 24px 20px;
+        color: var(--muted);
+      }
+
+      .error-box {
+        color: var(--danger);
+        background: var(--danger-soft);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+
+      th,
+      td {
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-size: 0.76rem;
+        text-transform: uppercase;
+      }
+
+      td strong {
+        display: block;
+      }
+
+      td span {
+        display: block;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      pre {
+        margin: 0;
+        max-height: 260px;
+        overflow: auto;
+        padding: 18px 20px;
+        background: #101819;
+        color: #d7f7ef;
+        font-size: 0.82rem;
+        line-height: 1.5;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      @media (max-width: 980px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+        }
+
+        .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 620px) {
+        .sidebar,
+        main {
+          padding: 18px;
+        }
+
+        .grid-2,
+        .metrics,
+        .status-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .button-row {
+          flex-direction: column;
+        }
+
+        th:nth-child(3),
+        td:nth-child(3),
+        th:nth-child(4),
+        td:nth-child(4) {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M7 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M5 20h14M9 7h6M17 9h1.2a2 2 0 0 1 2 2v2.5a1.5 1.5 0 0 0 3 0V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Fuel Route Optimizer</h1>
+            <p class="subtitle">Local price search with routed fuel stops</p>
+          </div>
+        </div>
+
+        <section class="status" aria-live="polite">
+          <div class="status-row">
+            <div>
+              <div class="status-title">Service health</div>
+              <strong id="health-summary">Checking...</strong>
+            </div>
+            <span class="pill" id="health-pill">Pending</span>
+          </div>
+          <div class="status-grid">
+            <div class="stat">
+              <span>Stations</span>
+              <strong id="stat-stations">-</strong>
+            </div>
+            <div class="stat">
+              <span>With coords</span>
+              <strong id="stat-coords">-</strong>
+            </div>
+            <div class="stat">
+              <span>Missing</span>
+              <strong id="stat-missing">-</strong>
+            </div>
+          </div>
+        </section>
+
+        <form id="route-form">
+          <fieldset>
+            <legend>Start</legend>
+            <div class="grid-2">
+              <label>
+                Latitude
+                <input name="startLat" type="number" step="any" value="34.0522" required>
+              </label>
+              <label>
+                Longitude
+                <input name="startLng" type="number" step="any" value="-118.2437" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Destination</legend>
+            <div class="grid-2">
+              <label>
+                Latitude
+                <input name="endLat" type="number" step="any" value="36.1699" required>
+              </label>
+              <label>
+                Longitude
+                <input name="endLng" type="number" step="any" value="-115.1398" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Fuel model</legend>
+            <div class="grid-2">
+              <label>
+                MPG
+                <input name="milesPerGallon" type="number" step="0.1" min="1" value="10" required>
+              </label>
+              <label>
+                Tank range
+                <input name="tankRangeMiles" type="number" step="1" min="100" value="500" required>
+              </label>
+              <label>
+                Reserve miles
+                <input name="reserveMiles" type="number" step="1" min="0" value="50" required>
+              </label>
+              <label>
+                Search radius
+                <input name="searchRadiusMiles" type="number" step="1" min="1" value="40" required>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="button-row">
+            <button class="primary" type="submit" id="submit-button">Optimize route</button>
+            <button class="secondary" type="button" id="reset-button">Reset</button>
+          </div>
+        </form>
+      </aside>
+
+      <main>
+        <section class="route-visual">
+          <div class="status-title">Route preview</div>
+          <div class="route-line" id="route-line">
+            <div class="pin start">A</div>
+            <div class="pin-label" style="left: 0">Start</div>
+            <div class="pin end">B</div>
+            <div class="pin-label" style="left: 100%">Destination</div>
+          </div>
+        </section>
+
+        <section class="metrics">
+          <div class="metric">
+            <span>Route miles</span>
+            <strong id="metric-miles">-</strong>
+          </div>
+          <div class="metric">
+            <span>Fuel cost</span>
+            <strong id="metric-cost">-</strong>
+          </div>
+          <div class="metric">
+            <span>Gallons</span>
+            <strong id="metric-gallons">-</strong>
+          </div>
+          <div class="metric">
+            <span>API calls</span>
+            <strong id="metric-calls">-</strong>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Fuel stops</h2>
+            <span class="pill" id="stop-count">0 stops</span>
+          </div>
+          <div id="message" class="empty">Run an optimization to see recommended stops.</div>
+          <div id="table-wrap" class="hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Station</th>
+                  <th>Price</th>
+                  <th>Route mile</th>
+                  <th>Detour</th>
+                  <th>Gallons</th>
+                  <th>Cost</th>
+                </tr>
+              </thead>
+              <tbody id="stops-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Response JSON</h2>
+          </div>
+          <pre id="raw-json">{}</pre>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const form = document.querySelector("#route-form");
+      const submitButton = document.querySelector("#submit-button");
+      const resetButton = document.querySelector("#reset-button");
+      const message = document.querySelector("#message");
+      const tableWrap = document.querySelector("#table-wrap");
+      const stopsBody = document.querySelector("#stops-body");
+      const rawJson = document.querySelector("#raw-json");
+      const routeLine = document.querySelector("#route-line");
+
+      const formatNumber = (value, digits = 2) =>
+        Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "-";
+
+      const formatMoney = (value) =>
+        Number.isFinite(Number(value)) ? `$${Number(value).toFixed(2)}` : "-";
+
+      async function refreshHealth() {
+        const pill = document.querySelector("#health-pill");
+        const summary = document.querySelector("#health-summary");
+        try {
+          const response = await fetch("/health");
+          const data = await response.json();
+          document.querySelector("#stat-stations").textContent = data.stations ?? 0;
+          document.querySelector("#stat-coords").textContent =
+            data.stations_with_coordinates ?? 0;
+          document.querySelector("#stat-missing").textContent =
+            data.stations_missing_coordinates ?? 0;
+          const hasCoordinates = Number(data.stations_with_coordinates ?? 0) > 0;
+          pill.textContent = hasCoordinates ? "Ready" : "Needs data";
+          pill.className = hasCoordinates ? "pill ok" : "pill";
+          summary.textContent = hasCoordinates
+            ? "Station database is usable"
+            : "Station coordinates are missing";
+        } catch (error) {
+          pill.textContent = "Offline";
+          pill.className = "pill error";
+          summary.textContent = "Server is not responding";
+        }
+      }
+
+      function formPayload() {
+        const data = new FormData(form);
+        return {
+          start: {
+            lat: Number(data.get("startLat")),
+            lng: Number(data.get("startLng")),
+          },
+          end: {
+            lat: Number(data.get("endLat")),
+            lng: Number(data.get("endLng")),
+          },
+          miles_per_gallon: Number(data.get("milesPerGallon")),
+          tank_range_miles: Number(data.get("tankRangeMiles")),
+          reserve_miles: Number(data.get("reserveMiles")),
+          search_radius_miles: Number(data.get("searchRadiusMiles")),
+        };
+      }
+
+      function resetResults() {
+        document.querySelector("#metric-miles").textContent = "-";
+        document.querySelector("#metric-cost").textContent = "-";
+        document.querySelector("#metric-gallons").textContent = "-";
+        document.querySelector("#metric-calls").textContent = "-";
+        document.querySelector("#stop-count").textContent = "0 stops";
+        document.querySelector("#stop-count").className = "pill";
+        stopsBody.replaceChildren();
+        tableWrap.classList.add("hidden");
+        message.className = "empty";
+        message.textContent = "Run an optimization to see recommended stops.";
+        rawJson.textContent = "{}";
+        routeLine.querySelectorAll(".pin.stop, .pin-label.stop").forEach((node) => node.remove());
+      }
+
+      function renderStops(result) {
+        const stops = result.fuel_stops ?? [];
+        stopsBody.replaceChildren();
+        routeLine.querySelectorAll(".pin.stop, .pin-label.stop").forEach((node) => node.remove());
+
+        for (const [index, stop] of stops.entries()) {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>
+              <strong>${escapeHtml(stop.station?.name ?? "Station")}</strong>
+              <span>${escapeHtml(stop.station?.city ?? "")}, ${escapeHtml(stop.station?.state ?? "")}</span>
+            </td>
+            <td>${formatMoney(stop.station?.retail_price)}</td>
+            <td>${formatNumber(stop.route_mile, 1)}</td>
+            <td>${formatNumber(stop.detour_miles, 1)} mi</td>
+            <td>${formatNumber(stop.gallons, 1)}</td>
+            <td>${formatMoney(stop.cost)}</td>
+          `;
+          stopsBody.append(row);
+
+          if (Number(result.route_miles) > 0) {
+            const percent = Math.min(96, Math.max(4, (stop.route_mile / result.route_miles) * 100));
+            const pin = document.createElement("div");
+            pin.className = "pin stop";
+            pin.style.left = `${percent}%`;
+            pin.textContent = String(index + 1);
+            const label = document.createElement("div");
+            label.className = "pin-label stop";
+            label.style.left = `${percent}%`;
+            label.textContent = `Stop ${index + 1}`;
+            routeLine.append(pin, label);
+          }
+        }
+
+        document.querySelector("#stop-count").textContent =
+          `${stops.length} ${stops.length === 1 ? "stop" : "stops"}`;
+        document.querySelector("#stop-count").className = stops.length ? "pill ok" : "pill";
+        tableWrap.classList.toggle("hidden", stops.length === 0);
+        message.className = "empty";
+        message.textContent = stops.length
+          ? ""
+          : "This route does not need a fuel stop under the current tank settings.";
+        message.classList.toggle("hidden", stops.length > 0);
+      }
+
+      function renderResult(result) {
+        document.querySelector("#metric-miles").textContent = formatNumber(result.route_miles, 1);
+        document.querySelector("#metric-cost").textContent = formatMoney(result.total_fuel_cost);
+        document.querySelector("#metric-gallons").textContent =
+          formatNumber(result.total_trip_gallons, 1);
+        document.querySelector("#metric-calls").textContent = result.api_calls_used ?? "-";
+        rawJson.textContent = JSON.stringify(result, null, 2);
+        renderStops(result);
+      }
+
+      function renderError(error, payload) {
+        resetResults();
+        message.className = "error-box";
+        message.classList.remove("hidden");
+        message.textContent = error;
+        rawJson.textContent = JSON.stringify(payload ?? { error }, null, 2);
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char]);
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        submitButton.disabled = true;
+        submitButton.textContent = "Optimizing...";
+        message.className = "empty";
+        message.classList.remove("hidden");
+        message.textContent = "Calculating route and fuel stops...";
+        tableWrap.classList.add("hidden");
+
+        try {
+          const response = await fetch("/route/optimize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formPayload()),
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            throw Object.assign(new Error(result.error || "Optimization failed"), {
+              payload: result,
+            });
+          }
+          renderResult(result);
+        } catch (error) {
+          renderError(error.message, error.payload);
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = "Optimize route";
+          refreshHealth();
+        }
+      });
+
+      resetButton.addEventListener("click", () => {
+        form.reset();
+        resetResults();
+      });
+
+      resetResults();
+      refreshHealth();
+    </script>
+  </body>
+</html>
