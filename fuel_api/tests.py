@@ -1,10 +1,12 @@
 from django.test import TestCase
 from django.urls import reverse
+from unittest.mock import patch
 
 from fuel_optimizer.geo import Coordinate
+from fuel_optimizer.routing import Route
 
 from .models import FuelStation
-from .views import _cheapest_stations_near
+from .views import _cheapest_stations_near, _route_between
 
 
 class FuelApiTests(TestCase):
@@ -77,3 +79,18 @@ class FuelApiTests(TestCase):
         stations = _cheapest_stations_near(Coordinate(34.0, -118.0), 30)
 
         self.assertEqual([station.name for station in stations], ['Cheap', 'Expensive'])
+
+    @patch.dict('os.environ', {}, clear=True)
+    @patch('fuel_api.views.OsrmClient')
+    def test_coordinate_routes_fall_back_to_osrm_without_ors_key(self, osrm_client):
+        expected_route = Route(
+            polyline=[Coordinate(34.0, -118.0), Coordinate(35.0, -117.0)],
+            distance_miles=100.0,
+            api_calls_used=1,
+        )
+        osrm_client.return_value.route.return_value = expected_route
+
+        route = _route_between(Coordinate(34.0, -118.0), Coordinate(35.0, -117.0))
+
+        self.assertEqual(route, expected_route)
+        osrm_client.return_value.route.assert_called_once()

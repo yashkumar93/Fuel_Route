@@ -207,7 +207,10 @@ curl -X POST http://127.0.0.1:8000/api/route/optimize/ \
 
 ### Error: "Set ORS_API_KEY before calling OpenRouteService"
 
-**Solution**: Export the API key: `export ORS_API_KEY="your-key"`
+**Solution**: Export the API key: `export ORS_API_KEY="your-key"`.
+
+Coordinate-to-coordinate route requests can run without this key using the OSRM
+fallback. Text locations still require `ORS_API_KEY` for geocoding.
 
 ### Error: "No fuel station coordinates are available"
 

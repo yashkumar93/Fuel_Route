@@ -1,3 +1,5 @@
+import os
+
 from django.conf import settings
 from django.db.models import Q
 from rest_framework import status
@@ -13,7 +15,7 @@ from .serializers import (
 )
 from fuel_optimizer.geo import Coordinate
 from fuel_optimizer.optimizer import optimize_fuel_stops
-from fuel_optimizer.routing import ApiCallBudget, OpenRouteServiceClient
+from fuel_optimizer.routing import ApiCallBudget, OpenRouteServiceClient, OsrmClient
 
 
 @api_view(['GET'])
@@ -87,10 +89,7 @@ def optimize_route(request):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Get route using OpenRouteService
-        budget = ApiCallBudget(max_calls=settings.FUEL_OPTIMIZER_API_CALL_BUDGET)
-        ors = OpenRouteServiceClient(budget=budget)
-        route = ors.route(start, end)
+        route = _route_between(start, end)
 
         # Define local station lookup function
         def lookup(coordinate: Coordinate, radius: float):
@@ -157,6 +156,25 @@ def _parse_location(value):
     if isinstance(value, dict):
         return Coordinate(lat=float(value['lat']), lng=float(value['lng']))
     raise ValueError(f"Invalid location format: {value}")
+
+
+def _route_between(start, end):
+    """
+    Route with OpenRouteService when configured, otherwise use OSRM for coordinates.
+    """
+    budget = ApiCallBudget(max_calls=settings.FUEL_OPTIMIZER_API_CALL_BUDGET)
+    if os.environ.get('ORS_API_KEY'):
+        ors = OpenRouteServiceClient(budget=budget)
+        return ors.route(start, end)
+
+    if isinstance(start, Coordinate) and isinstance(end, Coordinate):
+        osrm = OsrmClient(budget=budget)
+        return osrm.route(start, end)
+
+    raise RuntimeError(
+        'Set ORS_API_KEY before routing text locations. Coordinate routes can run '
+        'without it using OSRM.'
+    )
 
 
 def _cheapest_stations_near(coordinate: Coordinate, radius_miles: float, limit: int = 10):

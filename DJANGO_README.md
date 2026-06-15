@@ -177,6 +177,10 @@ All settings are defined in `config/settings.py` and can be overridden via envir
 - `FUEL_OPTIMIZER_DEFAULT_SEARCH_RADIUS` — Default search radius (30)
 - `FUEL_OPTIMIZER_DEFAULT_MPG` — Default miles per gallon (10)
 
+Coordinate-to-coordinate routes can run without `ORS_API_KEY` using the OSRM
+fallback. Text locations still require `ORS_API_KEY` because they need
+OpenRouteService geocoding.
+
 ## Running Tests
 
 Unit tests remain from the original project:
