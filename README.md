@@ -179,8 +179,4 @@ curl -X POST http://127.0.0.1:8000/route/optimize \
 ```bash
 python3 -m unittest discover -s tests
 ```
-# Fuel_Route_Optimizer
-# Fuel_Route_Optimizer
-# Fuel_Route_Optimizer
-# Fuel_Route
-# Fuel_Route
+
