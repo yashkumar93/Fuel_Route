@@ -1,7 +1,9 @@
 import os
+import logging
 
 from django.conf import settings
 from django.db.models import Q
+import requests
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.reverse import reverse
@@ -11,11 +13,13 @@ from .models import FuelStation
 from .serializers import (
     HealthSerializer,
     OptimizeRouteRequestSerializer,
-    FuelPlanSerializer,
 )
 from fuel_optimizer.geo import Coordinate
 from fuel_optimizer.optimizer import optimize_fuel_stops
 from fuel_optimizer.routing import ApiCallBudget, OpenRouteServiceClient, OsrmClient
+
+
+logger = logging.getLogger(__name__)
 
 
 @api_view(['GET'])
@@ -70,7 +74,7 @@ def optimize_route(request):
     serializer = OptimizeRouteRequestSerializer(data=request.data)
     if not serializer.is_valid():
         return Response(
-            {'error': f'Invalid request: {serializer.errors}'},
+            {'errors': serializer.errors},
             status=status.HTTP_400_BAD_REQUEST
         )
 
@@ -99,10 +103,10 @@ def optimize_route(request):
         plan = optimize_fuel_stops(
             route.polyline,
             lookup,
-            tank_range_miles=float(data.get('tank_range_miles', 500.0)),
-            reserve_miles=float(data.get('reserve_miles', 50.0)),
-            search_radius_miles=float(data.get('search_radius_miles', 30.0)),
-            miles_per_gallon=float(data.get('miles_per_gallon', 10.0)),
+            tank_range_miles=data.get('tank_range_miles', 500.0),
+            reserve_miles=data.get('reserve_miles', 50.0),
+            search_radius_miles=data.get('search_radius_miles', 30.0),
+            miles_per_gallon=data.get('miles_per_gallon', 10.0),
         )
 
         # Serialize the plan
@@ -140,10 +144,16 @@ def optimize_route(request):
 
         return Response(result)
 
-    except Exception as exc:
+    except (ValueError, LookupError, RuntimeError) as exc:
         return Response(
             {'error': str(exc)},
             status=status.HTTP_400_BAD_REQUEST
+        )
+    except requests.RequestException as exc:
+        logger.exception('Route provider request failed')
+        return Response(
+            {'error': f'Route provider request failed: {exc}'},
+            status=status.HTTP_502_BAD_GATEWAY
         )
 
 
@@ -154,7 +164,12 @@ def _parse_location(value):
     if isinstance(value, str):
         return value
     if isinstance(value, dict):
-        return Coordinate(lat=float(value['lat']), lng=float(value['lng']))
+        try:
+            return Coordinate(lat=float(value['lat']), lng=float(value['lng']))
+        except KeyError as exc:
+            raise ValueError('Location coordinates must include lat and lng') from exc
+        except (TypeError, ValueError) as exc:
+            raise ValueError('Location coordinates must be numeric') from exc
     raise ValueError(f"Invalid location format: {value}")
 
 
@@ -163,8 +178,9 @@ def _route_between(start, end):
     Route with OpenRouteService when configured, otherwise use OSRM for coordinates.
     """
     budget = ApiCallBudget(max_calls=settings.FUEL_OPTIMIZER_API_CALL_BUDGET)
-    if os.environ.get('ORS_API_KEY'):
-        ors = OpenRouteServiceClient(budget=budget)
+    ors_api_key = os.environ.get('ORS_API_KEY') or getattr(settings, 'ORS_API_KEY', None)
+    if ors_api_key:
+        ors = OpenRouteServiceClient(api_key=ors_api_key, budget=budget)
         return ors.route(start, end)
 
     if isinstance(start, Coordinate) and isinstance(end, Coordinate):
